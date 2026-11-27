@@ -59,6 +59,7 @@
   }
   .sch-bar .grow { flex:1 1 200px; }
   .sch-print { margin-left:auto; }
+  #xlsxBtn { margin-left:0; }
   .sch-day { font-family:var(--font-display); font-weight:800; text-transform:uppercase; letter-spacing:.04em;
     font-size:20px; color:var(--navy); margin:30px 0 12px; padding-bottom:7px; border-bottom:3px solid var(--red); }
   .sch-table { width:100%; border-collapse:collapse; }
@@ -110,6 +111,7 @@
       <label for="fDay">Day</label>
       <select id="fDay"><option value="">All days</option></select>
       <button type="button" class="btn btn-dark sch-print" id="printBtn" style="padding:9px 18px; font-size:13.5px;">Print</button>
+      <button type="button" class="btn btn-dark" id="xlsxBtn" style="padding:9px 18px; font-size:13.5px;">Export</button>
     </div>
     <div id="schList"></div>
     <p class="sch-legend">Times are the scheduled puck drop. Games are 50 minutes with a 10 minute flood.
@@ -174,6 +176,160 @@ function render() {
   el.innerHTML = html;
 }
 
+// Minimal .xlsx writer: builds the XML parts and packs them into a ZIP by hand.
+// No library, no CDN - the whole thing is about 70 lines and Excel, Numbers,
+// Google Sheets and LibreOffice all open the result.
+function makeXlsx(sheetName, rows, colWidths) {
+  const esc = s => String(s == null ? "" : s)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;").replace(/\x00-\x08|\x0B|\x0C|\x0E-\x1F/g, "");
+  const colName = n => { let s = ""; n++; while (n > 0) { const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = (n - m - 1) / 26; } return s; };
+
+  const sheetRows = rows.map((row, r) => {
+    const cells = row.map((v, c) => {
+      const ref = colName(c) + (r + 1);
+      if (typeof v === "number" && isFinite(v)) return `<c r="${ref}"><v>${v}</v></c>`;
+      if (v === "" || v == null) return "";
+      const style = r === 0 ? ' s="1"' : "";
+      return `<c r="${ref}" t="inlineStr"${style}><is><t xml:space="preserve">${esc(v)}</t></is></c>`;
+    }).join("");
+    return `<row r="${r + 1}">${cells}</row>`;
+  }).join("");
+
+  const cols = (colWidths || []).map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join("");
+  const sheetXml =
+`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">` +
+(cols ? `<cols>${cols}</cols>` : "") +
+`<sheetData>${sheetRows}</sheetData></worksheet>`;
+
+  // one named style: bold header row
+  const stylesXml =
+`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+<fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts>
+<fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills>
+<borders count="1"><border/></borders>
+<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
+<cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs>
+<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
+</styleSheet>`;
+
+  const files = {
+    "[Content_Types].xml":
+`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+<Default Extension="xml" ContentType="application/xml"/>
+<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>
+<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>
+<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>
+</Types>`,
+    "_rels/.rels":
+`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>
+</Relationships>`,
+    "xl/workbook.xml":
+`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+<sheets><sheet name="${esc(sheetName).slice(0, 31)}" sheetId="1" r:id="rId1"/></sheets></workbook>`,
+    "xl/_rels/workbook.xml.rels":
+`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>
+<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>
+</Relationships>`,
+    "xl/styles.xml": stylesXml,
+    "xl/worksheets/sheet1.xml": sheetXml
+  };
+  return zipStore(files);
+}
+
+// ---- ZIP (stored, no compression) ----
+const CRC_TABLE = (() => {
+  const t = new Uint32Array(256);
+  for (let i = 0; i < 256; i++) { let c = i; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[i] = c >>> 0; }
+  return t;
+})();
+function crc32(buf) {
+  let c = 0xFFFFFFFF;
+  for (let i = 0; i < buf.length; i++) c = CRC_TABLE[(c ^ buf[i]) & 0xFF] ^ (c >>> 8);
+  return (c ^ 0xFFFFFFFF) >>> 0;
+}
+function utf8(str) {
+  if (typeof TextEncoder !== "undefined") return new TextEncoder().encode(str);
+  return Uint8Array.from(Buffer.from(str, "utf8"));
+}
+function zipStore(files) {
+  const names = Object.keys(files);
+  const chunks = [], central = [];
+  let offset = 0;
+  const u16 = n => [n & 255, (n >> 8) & 255];
+  const u32 = n => [n & 255, (n >> 8) & 255, (n >> 16) & 255, (n >>> 24) & 255];
+  names.forEach(name => {
+    const data = utf8(files[name]), nameB = utf8(name), crc = crc32(data);
+    const local = [].concat([0x50,0x4b,0x03,0x04], u16(20), u16(0), u16(0), u16(0), u16(0),
+                            u32(crc), u32(data.length), u32(data.length), u16(nameB.length), u16(0));
+    chunks.push(Uint8Array.from(local), nameB, data);
+    central.push([].concat([0x50,0x4b,0x01,0x02], u16(20), u16(20), u16(0), u16(0), u16(0), u16(0),
+                           u32(crc), u32(data.length), u32(data.length), u16(nameB.length),
+                           u16(0), u16(0), u16(0), u16(0), u32(0), u32(offset)), nameB);
+    offset += local.length + nameB.length + data.length;
+  });
+  const cd = [];
+  for (let i = 0; i < central.length; i += 2) { cd.push(Uint8Array.from(central[i]), central[i + 1]); }
+  const cdSize = cd.reduce((n, c) => n + c.length, 0);
+  const eocd = Uint8Array.from([].concat([0x50,0x4b,0x05,0x06], u16(0), u16(0),
+                                         u16(names.length), u16(names.length), u32(cdSize), u32(offset), u16(0)));
+  const all = chunks.concat(cd, [eocd]);
+  const total = all.reduce((n, c) => n + c.length, 0);
+  const out = new Uint8Array(total);
+  let p = 0;
+  all.forEach(c => { out.set(c, p); p += c.length; });
+  return out;
+}
+
+// Builds a spreadsheet of whatever the filters are currently showing.
+function exportXlsx() {
+  const dv = $("fDiv").value, tm = $("fTeam").value, dy = $("fDay").value;
+  const list = GAMES.filter(g =>
+    (!dv || g.division === dv) && (!dy || g.day === dy) &&
+    (!tm || [g.home, g.away, g.homeResolved, g.awayResolved].indexOf(tm) >= 0));
+  if (!list.length) { alert("There are no games to export with those filters."); return; }
+
+  const rows = [["Game", "Day", "Date", "Time", "Pad", "Division", "Age Group", "Stage", "Home", "Away", "Home Score", "Away Score", "Status"]];
+  list.forEach((g, i) => rows.push([
+    i + 1,
+    DAY_NAMES[g.day] || g.day,
+    g.date || "",
+    g.time || "",
+    g.pad || "",
+    g.division || "",
+    g.ageGroup || "",
+    g.stage || "",
+    g.homeResolved || g.home || "",
+    g.awayResolved || g.away || "",
+    g.played ? g.homeScore : "",
+    g.played ? g.awayScore : "",
+    g.status || ""
+  ]));
+
+  const bits = ["Huntsville Oldtimers Schedule"];
+  if (dv) bits.push(dv);
+  if (tm) bits.push(tm);
+  if (dy) bits.push(DAY_NAMES[dy] || dy);
+  const name = bits.join(" - ").replace(/[\\\/:*?"<>|]/g, "-").slice(0, 90) + ".xlsx";
+
+  const data = makeXlsx("Schedule", rows, [7, 11, 13, 10, 11, 24, 14, 13, 26, 26, 12, 12, 12]);
+  const blob = new Blob([data], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = name;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 async function load() {
   try {
     const res = await fetch(scriptUrl + "?action=schedule&_=" + Date.now());
@@ -195,6 +351,7 @@ async function load() {
     });
     ["fDiv", "fTeam", "fDay"].forEach(id => $(id).addEventListener("change", render));
     $("printBtn").addEventListener("click", () => window.print());
+    $("xlsxBtn").addEventListener("click", exportXlsx);
     render();
   } catch (err) {
     $("schState").innerHTML = "<p>Could not load the schedule right now. Please try again in a moment, " +
