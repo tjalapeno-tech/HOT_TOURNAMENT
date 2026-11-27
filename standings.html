@@ -70,6 +70,7 @@
   .st-table tr.q td.team::after { content:" \2713"; color:#1c7a37; font-weight:700; }
   .st-foot { font-size:12.5px; color:var(--muted); margin-top:8px; }
   .st-empty { padding:26px; text-align:center; color:var(--muted); }
+  .st-none { padding:10px 2px 2px; color:var(--muted); font-size:14px; }
   @media (max-width:640px) {
     .st-wrap { padding:20px 14px 56px; }
     .st-table th.hide, .st-table td.hide { display:none; }
@@ -82,7 +83,7 @@
   <div id="stList" style="display:none;"></div>
   <p class="st-foot" id="stLegend" style="display:none;">
     GP games played &middot; W wins &middot; L losses &middot; T ties &middot; GF goals for &middot; GA goals against &middot;
-    DIFF goal difference &middot; PTS points. A tick marks the teams currently in a final position &mdash; the top two in a four or six team division,
+    DIFF goal difference &middot; PTS points. Once every team in a division has played, a tick marks those currently in a final position &mdash; the top two in a four or six team division,
     or first place in a three team division (first gets a bye to the final while second and third play the semi).
     Ties are broken by head-to-head, then goal difference, then fewest goals against.
   </p>
@@ -111,11 +112,19 @@ function esc(s) { const d = document.createElement("div"); d.textContent = s == 
     names.sort().forEach(d => {
       const s = st[d];
       if (!s.teams.length) return;
-      // Only flag a position once something has been played. In a 3-team division everybody
-      // plays on (1st has a bye to the final, 2nd and 3rd meet in the semi), so only 1st is marked.
-      const qualify = s.played === 0 ? 0 : (s.teams.length <= 3 ? 1 : 2);
+      // Don't claim anyone is "in" until every team in the division has played at least once -
+      // otherwise a team is ticked on one result while others haven't started. In a 3-team
+      // division everybody plays on (1st has a bye, 2nd and 3rd meet in the semi), so only 1st is marked.
+      const allStarted = s.teams.length > 0 && s.teams.every(t => t.gp > 0);
+      const qualify = !allStarted ? 0 : (s.teams.length <= 3 ? 1 : 2);
       html += `<div class="st-div"><div class="st-head"><div class="st-name">${esc(d)}</div>` +
-        `<div class="st-prog ${s.complete ? "done" : ""}">${s.complete ? "Round robin complete" : s.played + " of " + s.total + " games played"}</div></div>` +
+        `<div class="st-prog ${s.complete ? "done" : ""}">${s.complete ? "Round robin complete" : s.played + " of " + s.total + " games played"}</div></div>`;
+      if (s.played === 0) {
+        // nothing played yet - a table of zeros helps nobody, so just say so
+        html += `<div class="st-none">No games played yet. ${esc(s.teams.map(t => t.team).join(", "))}</div></div>`;
+        return;
+      }
+      html +=
         `<table class="st-table"><thead><tr><th class="st-rank"></th><th class="left">Team</th><th>GP</th><th>W</th><th>L</th><th>T</th>` +
         `<th class="hide">GF</th><th class="hide">GA</th><th>DIFF</th><th>PTS</th></tr></thead><tbody>`;
       s.teams.forEach(t => {
