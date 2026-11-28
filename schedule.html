@@ -129,6 +129,18 @@ let GAMES = [];
 
 function esc(s) { const d = document.createElement("div"); d.textContent = s == null ? "" : String(s); return d.innerHTML; }
 
+// A placeholder is stored as "1st place - Women's Rec (Nickerson)" so the system knows which
+// division's standings to read. The Division column already says that, so trim it for display.
+// Only the known placeholder shapes are touched - a real team name like "TBD - 45+ (Conlin)"
+// is left exactly as it is.
+function shortName(s) {
+  const t = String(s == null ? "" : s);
+  let m = t.match(/^(\d(?:st|nd|rd|th) place)\s*-\s*\S.*$/i);
+  if (m) return m[1];
+  if (/^Winner of Saturday semi\s*-\s*\S/i.test(t)) return "Semi-final winner";
+  return t;
+}
+
 function teamsFromGames(games) {
   const set = new Set();
   games.forEach(g => {
@@ -156,7 +168,7 @@ function render() {
       lastDay = g.day;
     }
     const isFinal = g.stage === "FINAL", isSemi = g.stage === "SEMI-FINAL", isCross = g.stage === "Cross-Over";
-    const home = g.homeResolved || g.home, away = g.awayResolved || g.away;
+    const home = shortName(g.homeResolved || g.home), away = shortName(g.awayResolved || g.away);
     const hw = g.played && g.homeScore > g.awayScore, aw = g.played && g.awayScore > g.homeScore;
     const score = g.played ? `${g.homeScore} &ndash; ${g.awayScore}` : "";
     const chip = isFinal ? '<span class="sch-chip final">Final</span>'
@@ -312,8 +324,8 @@ function exportXlsx() {
     (g.stage === "Cross-Over" && g.divisions && g.divisions.length === 2) ? g.divisions.join(" v ") : (g.division || ""),
     g.ageGroup || "",
     g.stage || "",
-    g.homeResolved || g.home || "",
-    g.awayResolved || g.away || "",
+    shortName(g.homeResolved || g.home || ""),
+    shortName(g.awayResolved || g.away || ""),
     g.played ? g.homeScore : "",
     g.played ? g.awayScore : "",
     g.status || ""
