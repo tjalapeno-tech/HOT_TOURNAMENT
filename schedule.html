@@ -67,6 +67,7 @@
     letter-spacing:.04em; font-size:12px; color:var(--muted); padding:7px 10px; border-bottom:2px solid var(--line); white-space:nowrap; }
   .sch-table td { padding:9px 10px; border-bottom:1px solid var(--line); font-size:14.5px; vertical-align:middle; }
   .sch-table tr.final td, .sch-table tr.semi td { background:#fdf8e7; }
+  .sch-table tr.cross td { background:#f2f7fb; }
   .sch-time { font-family:var(--font-display); font-weight:700; color:var(--navy); white-space:nowrap; }
   .sch-pad { color:var(--muted); font-size:13px; white-space:nowrap; }
   .m-pad { display:none; }                 /* pad shown beside the time on phones only */
@@ -78,6 +79,7 @@
     padding:2px 8px; border-radius:20px; background:var(--ice); color:var(--muted); white-space:nowrap; }
   .sch-chip.final { background:#c8102e; color:#fff; }
   .sch-chip.semi { background:#fbf0cf; color:#8a6500; }
+  .sch-chip.cross { background:#dfeaf5; color:#1f4e79; }
   .sch-note { font-size:12.5px; color:var(--muted); }
   .sch-empty { padding:26px; text-align:center; color:var(--muted); }
   .sch-legend { font-size:13px; color:var(--muted); margin-top:18px; }
@@ -139,8 +141,8 @@ function teamsFromGames(games) {
 
 function render() {
   const dv = $("fDiv").value, tm = $("fTeam").value, dy = $("fDay").value;
-  const list = GAMES.filter(g =>
-    (!dv || g.division === dv) && (!dy || g.day === dy) &&
+  const inDiv = g => !dv || ((g.divisions && g.divisions.length) ? g.divisions.indexOf(dv) >= 0 : g.division === dv);
+  const list = GAMES.filter(g => inDiv(g) && (!dy || g.day === dy) &&
     (!tm || [g.home, g.away, g.homeResolved, g.awayResolved].indexOf(tm) >= 0));
   const el = $("schList");
   if (!list.length) { el.innerHTML = '<div class="sch-empty">No games match those filters.</div>'; return; }
@@ -153,18 +155,20 @@ function render() {
         `<table class="sch-table"><thead><tr><th>Time</th><th>Pad</th><th>Division</th><th>Matchup</th><th>Score</th><th></th></tr></thead><tbody>`;
       lastDay = g.day;
     }
-    const isFinal = g.stage === "FINAL", isSemi = g.stage === "SEMI-FINAL";
+    const isFinal = g.stage === "FINAL", isSemi = g.stage === "SEMI-FINAL", isCross = g.stage === "Cross-Over";
     const home = g.homeResolved || g.home, away = g.awayResolved || g.away;
     const hw = g.played && g.homeScore > g.awayScore, aw = g.played && g.awayScore > g.homeScore;
     const score = g.played ? `${g.homeScore} &ndash; ${g.awayScore}` : "";
     const chip = isFinal ? '<span class="sch-chip final">Final</span>'
-               : isSemi ? '<span class="sch-chip semi">Semi-final</span>' : "";
+               : isSemi ? '<span class="sch-chip semi">Semi-final</span>'
+               : g.stage === "Cross-Over" ? '<span class="sch-chip cross">Cross-over</span>' : "";
     const statusNote = (g.status && g.status.toLowerCase() !== "scheduled" && g.status.toLowerCase() !== "final")
       ? `<span class="sch-note">${esc(g.status)}</span>` : "";
-    html += `<tr class="${isFinal ? "final" : isSemi ? "semi" : ""}">
+    html += `<tr class="${isFinal ? "final" : isSemi ? "semi" : isCross ? "cross" : ""}">
       <td class="m-row"><span class="sch-time">${esc(g.time)}</span><span class="sch-pad m-pad">${esc(g.pad)}</span></td>
       <td class="sch-pad padcell">${esc(g.pad)}</td>
-      <td class="sch-pad">${esc(g.division)}</td>
+      <td class="sch-pad">${esc(g.stage === "Cross-Over" && g.divisions && g.divisions.length === 2
+            ? g.divisions.join(" v ") : g.division)}</td>
       <td class="m-row"><span class="sch-team ${hw ? "win" : ""}">${esc(home)}</span>
         <span class="sch-vs">vs</span>
         <span class="sch-team ${aw ? "win" : ""}">${esc(away)}</span></td>
@@ -293,8 +297,8 @@ function zipStore(files) {
 // Builds a spreadsheet of whatever the filters are currently showing.
 function exportXlsx() {
   const dv = $("fDiv").value, tm = $("fTeam").value, dy = $("fDay").value;
-  const list = GAMES.filter(g =>
-    (!dv || g.division === dv) && (!dy || g.day === dy) &&
+  const inDiv = g => !dv || ((g.divisions && g.divisions.length) ? g.divisions.indexOf(dv) >= 0 : g.division === dv);
+  const list = GAMES.filter(g => inDiv(g) && (!dy || g.day === dy) &&
     (!tm || [g.home, g.away, g.homeResolved, g.awayResolved].indexOf(tm) >= 0));
   if (!list.length) { alert("There are no games to export with those filters."); return; }
 
@@ -305,7 +309,7 @@ function exportXlsx() {
     g.date || "",
     g.time || "",
     g.pad || "",
-    g.division || "",
+    (g.stage === "Cross-Over" && g.divisions && g.divisions.length === 2) ? g.divisions.join(" v ") : (g.division || ""),
     g.ageGroup || "",
     g.stage || "",
     g.homeResolved || g.home || "",
@@ -343,7 +347,10 @@ async function load() {
     }
     $("schState").style.display = "none";
     $("schApp").style.display = "block";
-    const divs = Array.from(new Set(GAMES.map(g => g.division).filter(Boolean))).sort();
+    // Build the list from the divisions games actually BELONG to, so a cross-over game
+    // contributes its two real divisions rather than a "Cross-Over" entry of its own.
+    const divs = Array.from(new Set([].concat.apply([], GAMES.map(g =>
+      (g.divisions && g.divisions.length) ? g.divisions : [g.division])).filter(Boolean))).sort();
     divs.forEach(d => { const o = document.createElement("option"); o.value = d; o.textContent = d; $("fDiv").appendChild(o); });
     teamsFromGames(GAMES).forEach(t => { const o = document.createElement("option"); o.value = t; o.textContent = t; $("fTeam").appendChild(o); });
     Array.from(new Set(GAMES.map(g => g.day))).forEach(d => {
