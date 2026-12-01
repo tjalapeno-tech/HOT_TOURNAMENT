@@ -46,7 +46,7 @@
   <div class="faceoff"></div>
   <div class="redline"></div>
   <h1>Standings</h1>
-  <p>Updated as scores come in. The full game list is on the <a href="schedule.html">schedule page</a>.</p>
+  <p>Updated as scores come in. See the <a href="schedule.html">schedule</a> or <a href="stats.html">player stats</a>.</p>
 </section>
 
 <style>
@@ -67,6 +67,7 @@
   .st-table td.pts { font-family:'Oswald',var(--font-display); font-weight:700; font-size:17px; color:var(--navy); }
   .st-rank { width:34px; color:var(--muted); font-size:13px; }
   .st-table tr.q td { background:#eef7f0; }
+  .st-table tr.coin td.team::after { content:" \2696"; color:#8a6500; }
   .st-table tr.q td.team::after { content:" \2713"; color:#1c7a37; font-weight:700; }
   .st-foot { font-size:12.5px; color:var(--muted); margin-top:8px; }
   .st-empty { padding:26px; text-align:center; color:var(--muted); }
@@ -83,9 +84,13 @@
   <div id="stList" style="display:none;"></div>
   <p class="st-foot" id="stLegend" style="display:none;">
     GP games played &middot; W wins &middot; L losses &middot; T ties &middot; GF goals for &middot; GA goals against &middot;
-    DIFF goal difference &middot; PTS points. Once every team in a division has played, a tick marks those currently in a final position &mdash; the top two in a four or six team division,
-    or first place in a three team division (first gets a bye to the final while second and third play the semi).
-    Ties are broken by head-to-head, then goal difference, then fewest goals against.
+    PIM penalty minutes &middot; PTS points.
+    Once every team in a division has played, a tick marks those currently in a final position &mdash; the top
+    two in a four or six team division, or first place in a three team division (first gets a bye to the final
+    while second and third play the semi).
+    Teams level on points are separated by, in order: head-to-head outcome, most wins in the regulation round
+    robin, least penalty minutes, then least goals against. A balance symbol marks teams still level after all
+    four, which the <a href="rules.html">tournament rules</a> settle by coin toss.
   </p>
 </main>
 
@@ -126,13 +131,13 @@ function esc(s) { const d = document.createElement("div"); d.textContent = s == 
       }
       html +=
         `<table class="st-table"><thead><tr><th class="st-rank"></th><th class="left">Team</th><th>GP</th><th>W</th><th>L</th><th>T</th>` +
-        `<th class="hide">GF</th><th class="hide">GA</th><th>DIFF</th><th>PTS</th></tr></thead><tbody>`;
+        `<th class="hide">GF</th><th>GA</th><th class="hide">PIM</th><th>PTS</th></tr></thead><tbody>`;
       s.teams.forEach(t => {
-        html += `<tr class="${t.rank <= qualify ? "q" : ""}">` +
+        html += `<tr class="${t.rank <= qualify ? "q" : ""}${t.coinToss ? " coin" : ""}">` +
           `<td class="st-rank">${t.rank}</td><td class="left team">${esc(t.team)}</td>` +
           `<td>${t.gp}</td><td>${t.w}</td><td>${t.l}</td><td>${t.t}</td>` +
-          `<td class="hide">${t.gf}</td><td class="hide">${t.ga}</td>` +
-          `<td>${t.diff > 0 ? "+" : ""}${t.diff}</td><td class="pts">${t.pts}</td></tr>`;
+          `<td class="hide">${t.gf}</td><td>${t.ga}</td>` +
+          `<td class="hide">${t.pim || 0}</td><td class="pts">${t.pts}</td></tr>`;
       });
       html += `</tbody></table></div>`;
     });

@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Player Stats | Huntsville Oldtimers</title>
+<meta name="description" content="Goals, assists and points for the Huntsville Oldtimers tournament." />
+<link rel="icon" type="image/png" href="assets/images/logo_esig.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Oswald:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="assets/css/style.css" />
+
+</head>
+<body>
+<div class="utility">
+  <div class="row">
+    <span>Muskoka &middot; Est. 1975</span>
+    <span><a href="schedule.html">Schedule</a><a href="standings.html">Standings</a><a href="contact.html">Contact</a></span>
+  </div>
+</div>
+<header class="site-header">
+  <nav class="nav">
+    <a class="brand" href="index.html">
+      <img src="assets/images/logo_esig.png" alt="Huntsville Oldtimers logo" />
+      <span><span class="b1">Huntsville Oldtimers</span><span class="b2">Hockey Tournament</span></span>
+    </a>
+    <button class="hamburger" aria-label="Toggle menu" aria-expanded="false" aria-controls="mainnav">&#9776;</button>
+    <div class="main-nav" id="mainnav">
+      <a href="about.html">About</a>
+      <a href="divisions.html">Divisions</a>
+      <a href="schedule.html">Schedule</a>
+      <a href="standings.html" class="active">Standings</a>
+      <a href="accommodations.html">Accommodations</a>
+      <a href="gallery.html">Gallery</a>
+      <a href="contact.html">Contact</a>
+      <a href="members.html">Members</a>
+      <a href="register.html" class="cta">Register</a>
+    </div>
+  </nav>
+</header>
+
+<section class="page-hero">
+  <div class="bg"></div>
+  <div class="ice-texture"></div>
+  <div class="faceoff"></div>
+  <div class="redline"></div>
+  <h1>Player Stats</h1>
+  <p>Goals, assists and points. See the <a href="standings.html">standings</a> or <a href="schedule.html">schedule</a>.</p>
+</section>
+
+<style>
+  .ps-wrap { max-width:1000px; margin:0 auto; padding:26px 24px 70px; }
+  .ps-bar { display:flex; flex-wrap:wrap; gap:10px 14px; align-items:center; margin-bottom:18px; }
+  .ps-bar label { font-family:var(--font-display); font-weight:600; text-transform:uppercase; letter-spacing:.04em; font-size:12.5px; color:var(--muted); }
+  .ps-bar select, .ps-bar input { padding:9px 12px; border:1.5px solid var(--line); border-radius:6px; font-size:15px; font-family:var(--font-body); background:#fff; min-width:0; }
+  .ps-bar .grow { flex:1 1 180px; }
+  .ps-sum { background:var(--ice); border:1px solid var(--line); border-radius:10px; padding:14px 18px; margin-bottom:18px; font-size:14px; color:var(--muted); }
+  .ps-sum strong { color:var(--navy); }
+  .ps-table { width:100%; border-collapse:collapse; }
+  .ps-table th { text-align:center; font-family:var(--font-display); font-weight:700; text-transform:uppercase; letter-spacing:.04em; font-size:12px; color:var(--muted); padding:7px 6px; border-bottom:2px solid var(--line); }
+  .ps-table th.left, .ps-table td.left { text-align:left; }
+  .ps-table td { padding:9px 6px; border-bottom:1px solid var(--line); font-size:14.5px; text-align:center; }
+  .ps-table td.name { font-weight:600; color:var(--navy); overflow-wrap:anywhere; }
+  .ps-table td.pts { font-family:'Oswald',var(--font-display); font-weight:700; font-size:17px; color:var(--navy); }
+  .ps-rank { width:34px; color:var(--muted); font-size:13px; }
+  .ps-team { color:var(--muted); font-size:13px; overflow-wrap:anywhere; }
+  .ps-team.m-only { display:none; }        /* team sits in its own column on desktop */
+  .ps-jersey { display:inline-block; min-width:26px; padding:1px 6px; border-radius:4px; background:var(--ice); color:var(--navy); font-size:12.5px; font-weight:700; }
+  .ps-unrostered { color:var(--red); font-size:12px; }
+  .ps-pim { color:var(--muted); }
+  .ps-pim.has { color:#8a6500; font-weight:600; }
+  .ps-empty { padding:26px; text-align:center; color:var(--muted); }
+  .ps-foot { font-size:12.5px; color:var(--muted); margin-top:14px; }
+  @media (max-width:640px) {
+    .ps-wrap { padding:20px 14px 56px; }
+    .ps-table th.hide, .ps-table td.hide { display:none; }
+    .ps-team.m-only { display:block; }
+  }
+  @media print { .site-header,.site-footer,.utility,.page-hero,.ps-bar { display:none !important; } .ps-wrap { padding:0; } }
+</style>
+
+<main class="ps-wrap">
+  <div id="psState">Loading player stats&hellip;</div>
+  <div id="psApp" style="display:none;">
+    <div class="ps-sum" id="psSum"></div>
+    <div class="ps-bar no-print">
+      <label for="fDiv">Division</label>
+      <select id="fDiv"><option value="">All divisions</option></select>
+      <label for="fTeam">Team</label>
+      <select id="fTeam" class="grow"><option value="">All teams</option></select>
+      <label for="fName">Search</label>
+      <input type="search" id="fName" class="grow" placeholder="Player name or jersey&hellip;" autocomplete="off">
+    </div>
+    <div id="psList"></div>
+    <p class="ps-foot">G goals &middot; A assists &middot; PTS points &middot; PIM penalty minutes.
+      A goal can have at most two assists. Names come from each team's submitted roster, matched on
+      jersey number. Penalty minutes also decide the third tiebreaker in the
+      <a href="rules.html">tournament rules</a>.</p>
+  </div>
+</main>
+
+<script>
+const scriptUrl = "https://script.google.com/macros/s/AKfycbxYDvsI7rxbCNxc3lh65MwpkkdaOlAmOtd4QiQl2JkRVrC-ZW8hYWmbCmAJFwWxEbNn/exec";
+const $ = id => document.getElementById(id);
+function esc(s){const d=document.createElement("div");d.textContent=s==null?"":String(s);return d.innerHTML;}
+let PLAYERS = [];
+
+function render() {
+  const dv=$("fDiv").value, tm=$("fTeam").value, q=$("fName").value.trim().toLowerCase();
+  const list = PLAYERS.filter(p =>
+    (!dv || p.division===dv) && (!tm || p.team===tm) &&
+    (!q || (p.name||"").toLowerCase().indexOf(q)>=0 || String(p.jersey).toLowerCase().indexOf(q)>=0));
+  const el=$("psList");
+  if (!list.length) { el.innerHTML='<div class="ps-empty">No players match those filters.</div>'; return; }
+  let html='<table class="ps-table"><thead><tr><th class="ps-rank"></th><th class="left">Player</th>'+
+    '<th class="hide">#</th><th class="left hide">Team</th><th>G</th><th>A</th><th>PTS</th><th>PIM</th></tr></thead><tbody>';
+  list.forEach((p,i)=>{
+    html += `<tr><td class="ps-rank">${i+1}</td>` +
+      `<td class="left name">${p.name ? esc(p.name) : '<span class="ps-unrostered">#'+esc(p.jersey)+' &ndash; not on the roster yet</span>'}` +
+      `<div class="ps-team m-only">${esc(p.team)}</div></td>` +
+      `<td class="hide"><span class="ps-jersey">${esc(p.jersey)}</span></td>` +
+      `<td class="left hide ps-team">${esc(p.team)}</td>` +
+      `<td>${p.goals}</td><td>${p.assists}</td><td class="pts">${p.points}</td>` +
+      `<td class="ps-pim${p.pim ? ' has' : ''}">${p.pim || 0}</td></tr>`;
+  });
+  el.innerHTML = html + "</tbody></table>";
+}
+
+(async function(){
+  try {
+    const res = await fetch(scriptUrl + "?action=stats&_=" + Date.now());
+    const d = await res.json();
+    PLAYERS = d.players || [];
+    if (!PLAYERS.length) {
+      $("psState").innerHTML = '<div class="info-card" style="text-align:center;"><h2>No Stats Yet</h2>' +
+        '<p>Goals and assists appear here once they are recorded. The schedule is on the ' +
+        '<a href="schedule.html">schedule page</a>, and division standings are on the ' +
+        '<a href="standings.html">standings page</a>.</p></div>';
+      return;
+    }
+    $("psState").style.display="none";
+    $("psApp").style.display="block";
+    const goals=d.goals||0, assists=PLAYERS.reduce((n,p)=>n+p.assists,0);
+    $("psSum").innerHTML = `<strong>${goals}</strong> goal${goals!==1?"s":""} and <strong>${assists}</strong> assist${assists!==1?"s":""} recorded` +
+      ` across <strong>${d.gamesWithScoring||0}</strong> game${(d.gamesWithScoring||0)!==1?"s":""}` +
+      (d.gamesPlayed ? ` of ${d.gamesPlayed} played.` : ".") +
+      (d.penaltyMinutes ? ` <strong>${d.penaltyMinutes}</strong> penalty minutes recorded.` : "");
+    const divs=Array.from(new Set(PLAYERS.map(p=>p.division).filter(Boolean))).sort();
+    divs.forEach(x=>{const o=document.createElement("option");o.value=x;o.textContent=x;$("fDiv").appendChild(o);});
+    Array.from(new Set(PLAYERS.map(p=>p.team).filter(Boolean))).sort().forEach(x=>{
+      const o=document.createElement("option");o.value=x;o.textContent=x;$("fTeam").appendChild(o);});
+    ["fDiv","fTeam"].forEach(id=>$(id).addEventListener("change",render));
+    $("fName").addEventListener("input",render);
+    render();
+  } catch(e) {
+    $("psState").innerHTML='<p>Could not load player stats right now. Please try again shortly, or ' +
+      '<a href="contact.html">contact us</a> if it keeps happening.</p>';
+  }
+})();
+</script>
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="foot">
+      <a class="brand" href="index.html" style="color:#fff;">
+        <img src="assets/images/logo_esig.png" alt="" style="height:42px;width:42px;object-fit:contain;" />
+        <span><span class="b1">Huntsville Oldtimers</span><span class="b2">Est. 1975 &middot; Muskoka</span></span>
+      </a>
+      <div class="links">
+        <a href="about.html">About</a>
+        <a href="divisions.html">Divisions</a>
+        <a href="schedule.html">Schedule</a>
+        <a href="accommodations.html">Accommodations</a>
+        <a href="gallery.html">Gallery</a>
+        <a href="contact.html">Contact</a>
+      </div>
+    </div>
+    <div class="fnote">&copy; 2026 Huntsville Oldtimers Hockey Tournament &mdash; entirely volunteer-run, proudly supporting local charities, businesses, and community causes. Muskoka, Ontario. All rights reserved.</div>
+  </div>
+</footer>
+<script>
+  const burger = document.querySelector('.hamburger');
+  const nav = document.getElementById('mainnav');
+  burger.addEventListener('click', () => {
+    const open = nav.classList.toggle('open');
+    burger.setAttribute('aria-expanded', open ? 'true' : 'false');
+  });
+  nav.querySelectorAll('a').forEach(a => a.addEventListener('click', () => {
+    nav.classList.remove('open'); burger.setAttribute('aria-expanded','false');
+  }));
+</script>
+</body>
+</html>
