@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spring 2027 Tournament Finder</title>
+<meta name="claude:search" content="A filterable directory of adult men's ice hockey tournaments running March through early May 2027, built for the Huntsville Oldtimers hockey club. Filter by month, region, age division and drive time from Huntsville, Ontario, and see which events suit a club of players aged 35 to 60 entering one or two teams. Each entry shows confirmed dates, age divisions, entry fee where known, and a link to verify. Also known as a hockey tournament finder, tournament search tool or spring tournament list.">
+<style>
+:root{
+  --bg:#f6f4ef; --panel:#fffdf8; --ink:#1a1d23; --muted:#656b78; --line:#ddd8cd;
+  --accent:#0b4f8a; --accent-soft:#e3edf7; --hot:#b3202c; --good:#1d6b3f; --good-soft:#e2f0e7;
+  --warn:#8a5a00; --warn-soft:#faf0d8; --shadow:0 1px 2px rgba(26,29,35,.06),0 4px 14px rgba(26,29,35,.05);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#14171c; --panel:#1c2026; --ink:#eceef2; --muted:#9aa2b1; --line:#2d333c;
+  --accent:#6fb3ec; --accent-soft:#1b2c3d; --hot:#ef6b72; --good:#6cc38d; --good-soft:#172a1f;
+  --warn:#e0b45c; --warn-soft:#2b2415; --shadow:0 1px 2px rgba(0,0,0,.3),0 4px 14px rgba(0,0,0,.25);
+}}
+:root[data-theme="dark"]{
+  --bg:#14171c; --panel:#1c2026; --ink:#eceef2; --muted:#9aa2b1; --line:#2d333c;
+  --accent:#6fb3ec; --accent-soft:#1b2c3d; --hot:#ef6b72; --good:#6cc38d; --good-soft:#172a1f;
+  --warn:#e0b45c; --warn-soft:#2b2415; --shadow:0 1px 2px rgba(0,0,0,.3),0 4px 14px rgba(0,0,0,.25);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+.wrap{max-width:1080px;margin:0 auto;padding:0 16px}
+a{color:var(--accent)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hd{border-bottom:1px solid var(--line);background:var(--panel)}
+.hd .wrap{padding-top:26px;padding-bottom:22px}
+.kick{font-size:12px;letter-spacing:.13em;text-transform:uppercase;color:var(--hot);font-weight:700;margin:0 0 6px}
+.hd h1{margin:0 0 8px;font-size:clamp(25px,4.6vw,38px);line-height:1.12;letter-spacing:-.02em}
+.hd p{margin:0;color:var(--muted);max-width:62ch;font-size:15px}
+.stamp{margin-top:14px;font-size:13px;color:var(--muted)}
+.stamp b{color:var(--ink);font-weight:600}
+</style>
+<header class="hd"><div class="wrap">
+  <p class="kick">Huntsville Oldtimers</p>
+  <h1>Spring 2027 Tournament Finder</h1>
+  <p>Adult men's tournaments running March through early May 2027, filtered for a club with players from 35 to 60 looking to enter one or two teams.</p>
+  <p class="stamp">Researched <b>9 December 2026</b> · <span id="count"></span></p>
+</div></header>
+
+<style>
+.bar{position:sticky;top:0;z-index:20;background:var(--panel);border-bottom:1px solid var(--line);box-shadow:var(--shadow)}
+.bar .wrap{padding-top:12px;padding-bottom:12px;display:flex;flex-direction:column;gap:10px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.row>.lbl{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:700;min-width:74px}
+.chip{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:999px;padding:5px 12px;font-size:13.5px;cursor:pointer;font-family:inherit;line-height:1.3}
+.chip:hover{border-color:var(--accent)}
+.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .chip[aria-pressed="true"]{color:#0d1217}}
+:root[data-theme="dark"] .chip[aria-pressed="true"]{color:#0d1217}
+#q{flex:1;min-width:150px;padding:7px 11px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit;font-size:14px}
+.reset{margin-left:auto;background:none;border:none;color:var(--accent);font:inherit;font-size:13.5px;cursor:pointer;text-decoration:underline;padding:4px}
+</style>
+<nav class="bar"><div class="wrap">
+  <div class="row"><span class="lbl">Month</span><span id="fMonth"></span></div>
+  <div class="row"><span class="lbl">Region</span><span id="fRegion"></span></div>
+  <div class="row"><span class="lbl">Fit</span><span id="fFit"></span></div>
+  <div class="row"><span class="lbl">Search</span><input id="q" type="search" placeholder="team name, city, host…" autocomplete="off"><button class="reset" id="reset">Clear all</button></div>
+</div></nav>
+
+<style>
+.list{padding:20px 0 10px}
+.mo{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:700;margin:22px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+.mo:first-child{margin-top:0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:15px 17px;margin-bottom:10px;box-shadow:var(--shadow)}
+.card.hl{border-color:var(--good);border-left-width:4px}
+.ct{display:flex;gap:12px;align-items:baseline;flex-wrap:wrap;margin-bottom:3px}
+.ct h3{margin:0;font-size:17px;letter-spacing:-.01em;flex:1;min-width:190px}
+.date{font-variant-numeric:tabular-nums;font-weight:700;font-size:15px;white-space:nowrap}
+.where{color:var(--muted);font-size:14px;margin:0 0 9px}
+.divs{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:9px}
+.d{font-size:12.5px;font-weight:650;padding:2px 8px;border-radius:5px;background:var(--bg);border:1px solid var(--line);font-variant-numeric:tabular-nums}
+.d.y{background:var(--good-soft);border-color:var(--good);color:var(--good)}
+.note{font-size:14px;color:var(--muted);margin:0 0 9px}
+.note b{color:var(--ink);font-weight:600}
+.foot{display:flex;gap:14px;flex-wrap:wrap;align-items:center;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:9px}
+.tag{font-size:11.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;padding:2px 7px;border-radius:4px}
+.tag.ok{background:var(--good-soft);color:var(--good)}
+.tag.tbc{background:var(--warn-soft);color:var(--warn)}
+.empty{text-align:center;color:var(--muted);padding:50px 16px}
+</style>
+<main class="wrap list" id="list"></main>
+
+<style>
+.doc{background:var(--panel);border-top:1px solid var(--line);margin-top:30px;padding:28px 0 40px}
+.doc h2{font-size:19px;margin:0 0 10px;letter-spacing:-.01em}
+.doc h3{font-size:15px;margin:22px 0 7px}
+.doc p,.doc li{color:var(--muted);font-size:14.5px;max-width:70ch}
+.doc ul{padding-left:19px;margin:7px 0}
+.doc li{margin-bottom:5px}
+.doc b{color:var(--ink);font-weight:600}
+</style>
+<section class="doc"><div class="wrap">
+  <h2>How to use this, and what it is not</h2>
+  <p>This is a researched snapshot, not a live search. Every entry below was found on the web on 9 December 2026 and links back to its own source so you can confirm before sending money. Organisers change dates and drop divisions with no notice, so <b>always open the link before you commit.</b></p>
+
+  <h3>What the Fit filter means</h3>
+  <ul>
+    <li><b>Two teams</b> — the tournament runs a division at or below 45+ <em>and</em> one at or above 50+, so your younger and older groups can each enter their own age band. This is what you want if you're putting in two teams.</li>
+    <li><b>One team</b> — there's a division somewhere in the 35 to 60 range, but not a clean split.</li>
+    <li><b>Weak</b> — the only divisions are open-age or 30+, so your 55-year-olds would be skating against 30-year-olds.</li>
+  </ul>
+
+  <h3>Where the gaps are</h3>
+  <p>March 2027 is thin, and that isn't a research failure — the oldtimers calendar in Ontario clusters in January and February, then jumps to April. The Auld Reid (Niagara Falls, 50th anniversary) and Kitchener-Waterloo are both January 2027. If you want a March weekend, the <b>Niagara Falls Cataracts</b> is the one to chase: it has the deepest division ladder of anything in this list, it runs every March, and its 2027 dates weren't posted yet when this was built.</p>
+
+  <h3>Re-check these directories yourself</h3>
+  <ul>
+    <li><a href="https://carhahockey.ca/tournaments/">CARHA Hockey tournament directory</a> — the best single source for Canadian adult tournaments. Structured listings with dates, divisions and a contact name. Paginated, newest first.</li>
+    <li><a href="https://www.hockeyfinder.com/tournaments/type/adult">HockeyFinder adult listings</a> — North America wide, searchable by date.</li>
+    <li><a href="https://www.chehockey.com/mens-hockey-tournaments">CHE Hockey (Canadian Hockey Enterprises)</a> — runs the packaged destination tournaments: Niagara, Banff, Montreal, Lake Placid, Nashville. Hotel-inclusive pricing.</li>
+    <li><a href="https://www.canamhockey.com/tournaments/tournaments/mens">CAN/AM Challenge Cup</a> — the other big operator, strongest in the US.</li>
+    <li><a href="https://weekendhockey.com/upcoming-adult-hockey-tournaments/">Weekend Hockey</a> — Niagara Falls and a few US cities.</li>
+  </ul>
+
+  <h3>Two practical notes</h3>
+  <p><b>Entry fee is not the cost.</b> The CHE and CAN/AM events quote a package including two nights of hotel, which looks expensive next to a $850 local entry but usually isn't once you add rooms. The cheap ones here are the club-run Ontario tournaments: Flint is $850 for the team, Kitchener-Waterloo was $1,050.</p>
+  <p><b>Minimum age is enforced differently everywhere.</b> Most Ontario club tournaments go by birth year and let you carry a small number of underage players with the organiser's blessing; the packaged operators are looser still. If you have a 34-year-old you want to bring, ask — it is nearly always a phone call, not a rule.</p>
+</div></section>
+
+<script>
+const T=[
+ // ---------- MARCH ----------
+ {n:"Amherstburg Oldtimers",h:"Amherstburg Oldtimers",c:"Amherstburg",p:"ON",r:"Ontario",s:"2027-03-05",e:"2027-03-07",d:[19,40,50,60],dl:"Men's 19+, 40+, 50+A, 50+B, 60+, Rec, Ladies",drive:5.5,conf:1,u:"https://carhahockey.ca/tournaments/amherstburg-oldtimers-hockey-tournament/",note:"Two 50+ tiers (A and B) is unusual and useful — you can enter a 50+ team without getting buried. Far corner of the province though."},
+ {n:"Labatt Frozen 4-on-4",h:"Leisure Rinks",c:"Orchard Park",p:"NY",r:"US Northeast",s:"2027-03-06",e:"2027-03-07",d:[50],dl:"Lower Rec, Upper Rec, Intermediate, 50+, Women's",drive:4.5,conf:1,u:"https://www.holidayrinks.com/2026-hockey-tournaments",note:"Cross-ice 4-on-4, three skaters and a goalie. A fun one-day-ish lark, not a real tournament weekend."},
+ {n:"Niagara Falls Men's Tournament",h:"Weekend Hockey",c:"Niagara Falls",p:"ON",r:"Ontario",s:"2027-03-12",e:"2027-03-14",d:[],dl:"Divisions not published yet",drive:3.5,conf:0,u:"https://weekendhockey.com/upcoming-adult-hockey-tournaments/",note:"Dates are firm, divisions aren't posted. Weekend Hockey usually runs skill tiers rather than age bands — worth an email to ask whether they'll run 40+ and 50+."},
+ {n:"Halton Hills Old Timers",h:"Halton Hills",c:"Halton Hills",p:"ON",r:"Ontario",s:"2027-03-12",e:"2027-03-14",d:[],dl:"Divisions unknown",drive:2.25,conf:0,u:"https://haltonhills.ic12.esolg.ca/en/explore-and-play/resources/Documents/Arena-SpecialEvents.pdf",note:"Found only as a booked ice slot in the town's arena calendar (McKnight Rink). An oldtimers tournament is definitely happening — call the town to find the organiser."},
+ {n:"St. Patrick's Adult Tournament",h:"Terry Conners Rink",c:"Stamford",p:"CT",r:"US Northeast",s:"2027-03-19",e:"2027-03-21",d:[],dl:"Tier 1 through Tier 6, Women's — skill-based, no age divisions",drive:8,conf:1,u:"https://www.hockeyfinder.com/tournaments/type/adult",note:"Tiered by skill, not age. Listed for completeness; a 55-year-old ends up playing whoever."},
+ {n:"Newmarket Ray's Easter Tournament",h:"Newmarket Ray's",c:"Newmarket",p:"ON",r:"Ontario",s:"2027-03-26",e:"2027-03-27",d:[19,40,45,50,60,70],dl:"19+, 40+, 45+, 50+, 60+, 70+, Men's Open, Ladies Open",drive:1.5,conf:1,u:"https://carhahockey.ca/tournaments/newmarket-rays-easter-tournament/",note:"<b>Closest event on this list</b> — 90 minutes down the 400. Deep age ladder, so both your teams fit. Only two days, so expect fewer games."},
+ {n:"Niagara Falls Cataracts",h:"Cataracts Committee",c:"Niagara Falls",p:"ON",r:"Ontario",s:"2027-03-15",e:"2027-03-21",d:[20,35,40,45,50,55,60,65,70],dl:"20+, 35+, 40+, 45+, 50+, 55+, 60+, 65+, 70+",drive:3.5,conf:0,tbc:"March 2027, exact dates not posted",u:"https://www.cataractstournament.com/",note:"<b>Best division fit anywhere in this list</b> — 35+ through 70+. 41st year, runs every March at the Gale Centre (four pads) plus Chippawa. Rosters are due 15 February, so watch for the dates in January."},
+ // ---------- APRIL ----------
+ {n:"CAN/AM Challenge Cup",h:"CAN/AM Hockey",c:"Nashville",p:"TN",r:"US South",s:"2027-04-02",e:"2027-04-04",d:[21,30,40,50],dl:"21+, 30+, 40+, 50+ · levels A–C",drive:null,conf:1,u:"https://www.canamhockey.com/tournaments/tournaments/mens",note:"Nashville in early April. 40+ and 50+ both run, so two teams works."},
+ {n:"CHE Mont Tremblant",h:"CHE Hockey",c:"Mont Tremblant",p:"QC",r:"Quebec",s:"2027-04-02",e:"2027-04-04",d:[19,30,40,45,50],dl:"19+, 30+, 40+, 45+, 50+ · A, B, C, D, Novice",drive:5,conf:1,u:"https://www.chehockey.com/mens-hockey-tournaments",note:"Ski-town weekend, hotel package. Early April in the Laurentians is a nice sell to the wives."},
+ {n:"Damn Yankees 51st Annual",h:"Damn Yankees",c:"Niagara Falls",p:"NY",r:"US Northeast",s:"2027-04-02",e:"2027-04-04",d:[],dl:"Men's and Ladies — age divisions not published",drive:3.75,conf:1,u:"https://www.hockeyfinder.com/tournaments/type/adult",note:"51 years running on the American side. Divisions weren't listed; worth a call given how close it is."},
+ {n:"USA Hockey Adult Men's Nationals",h:"USA Hockey",c:"Wesley Chapel",p:"FL",r:"US South",s:"2027-04-08",e:"2027-04-11",d:[],dl:"Age and tier divisions — see entry rules",drive:null,conf:1,u:"https://www.usahockey.com/adultnationals",note:"<b>Every player needs a current USA Hockey membership.</b> Non-check, recreational. A real commitment to travel to, but it's the US national championship."},
+ {n:"CHE Fort Lauderdale",h:"CHE Hockey",c:"Fort Lauderdale",p:"FL",r:"US South",s:"2027-04-08",e:"2027-04-11",d:[19,30,40,45,50],dl:"19+, 30+, 40+, 45+, 50+ · A, B, C, D, Novice",drive:null,conf:1,u:"https://www.chehockey.com/mens-hockey-tournaments",note:"Four days in Florida with a hotel package. The warm-weather option."},
+ {n:"Hogtown Hogs \"Hoggy\"",h:"Hogtown Hogs HC",c:"Pickering",p:"ON",r:"Ontario",s:"2027-04-09",e:"2027-04-11",d:[30,40,45,50,55,60],dl:"30+, 40+/45+, 50+, 55+, 60+",drive:2.25,conf:1,u:"https://www.hogtownhogs.com/hockey",note:"<b>Strong pick.</b> 37th annual, Don Beer Arena, <b>four-game guarantee for every team</b>, club-run rather than a package operator. Six age bands means two teams slot in cleanly, and it's two hours away."},
+ {n:"Flint Oldtimers",h:"Flint Oldtimers HC",c:"Flint",p:"MI",r:"US Midwest",s:"2027-04-09",e:"2027-04-11",d:[40,50,60,67],dl:"40+, 50+, 60+, 67+",drive:6,conf:1,fee:"$850 USD per team",u:"https://oldtimershockeyclub.com/2027-flint-oldtimers-tournament/",note:"<b>Cheapest entry on the list at $850 a team</b> and purely oldtimers — no open division at all. Registration form asks your earliest Friday game time, which is a good sign they think about travelling teams. Passports required."},
+ {n:"CHE Niagara Cup",h:"CHE Hockey",c:"Niagara Falls",p:"ON",r:"Ontario",s:"2027-04-09",e:"2027-04-11",d:[19,30,40,45,50],dl:"19+, 30+, 40+, 45+, 50+ · A, B, C, D, Novice",drive:3.5,conf:1,u:"https://www.chehockey.com/mens-hockey-tournaments-niagara-falls",note:"First of three Niagara Cup weekends. Three-game guarantee, four max, two nights' hotel, two breakfasts, post-game beer. Entry-only option available."},
+ {n:"CHE Banff Cup",h:"CHE Hockey",c:"Banff",p:"AB",r:"Western Canada",s:"2027-04-09",e:"2027-04-11",d:[19,30,40,45],dl:"19+, 30+, 40+, 45+",drive:null,conf:1,u:"https://www.chehockey.com/mens-hockey-tournaments-banff",note:"Fenland Arena in the Rockies. No 50+ division listed, so this is a one-team trip. Also runs 16–18 and 23–25 April."},
+ {n:"CHE Scottsdale",h:"CHE Hockey",c:"Scottsdale",p:"AZ",r:"US West",s:"2027-04-09",e:"2027-04-11",d:[19,30,40,45,50],dl:"19+, 30+, 40+, 45+, 50+",drive:null,conf:1,u:"https://www.chehockey.com/mens-hockey-tournaments",note:"Desert golf-and-hockey weekend."},
+ {n:"CAN/AM Challenge Cup",h:"CAN/AM Hockey",c:"Austin",p:"TX",r:"US South",s:"2027-04-09",e:"2027-04-11",d:[21,30,40],dl:"21+, 30+, 40+ · levels A–D",drive:null,conf:1,u:"https://www.canamhockey.com/tournaments/tournaments/mens/austin-april-9-11-2027",note:"Caps at 40+, so the older half of your club has nowhere to go. One team only."},
+ {n:"Mighty Hurricanes",h:"Mighty Hurricanes HC",c:"Toronto",p:"ON",r:"Ontario",s:"2027-04-16",e:"2027-04-18",d:[],dl:"Men's and Women's — age divisions not yet published",drive:2,conf:0,u:"https://mightyhurricanes.com/",note:"47th year. Dates are set but <b>registration doesn't open until spring</b>, so get on their list now. One directory lists these dates as 2–4 April — confirm with the club, not the aggregator."},
+ {n:"CHE Niagara Cup",h:"CHE Hockey",c:"Niagara Falls",p:"ON",r:"Ontario",s:"2027-04-16",e:"2027-04-18",d:[19,30,40,45,50],dl:"19+, 30+, 40+, 45+, 50+ · A, B, C, D, Novice",drive:3.5,conf:1,u:"https://www.chehockey.com/mens-hockey-tournaments-niagara-falls",note:"Second Niagara Cup weekend. Same format as 9–11 April."},
+ {n:"CHE Lake Placid",h:"CHE Hockey",c:"Lake Placid",p:"NY",r:"US Northeast",s:"2027-04-16",e:"2027-04-18",d:[19,30,40,45,50],dl:"19+, 30+, 40+, 45+, 50+",drive:6.5,conf:1,u:"https://www.chehockey.com/mens-hockey-tournaments",note:"Playing in the 1980 Olympic arena is the draw, and it's drivable. Listed as starting 15 or 16 April depending on package."},
+ {n:"CAN/AM Challenge Cup",h:"CAN/AM Hockey",c:"Fort Lauderdale",p:"FL",r:"US South",s:"2027-04-16",e:"2027-04-18",d:[21,30,40,50,60],dl:"21+, 30+, 40+, 50+, 60+ · levels A–C",drive:null,conf:1,u:"https://www.canamhockey.com/tournaments/tournaments/mens/fort-lauderdale-april-16-18-2027",note:"<b>Widest age ladder of the US destination events</b> — right up to 60+. Hotel is 33 steps from the beach, which will sell itself."},
+ {n:"CHE Kelowna",h:"CHE Hockey",c:"Kelowna",p:"BC",r:"Western Canada",s:"2027-04-16",e:"2027-04-18",d:[19,30,40,45,50],dl:"19+, 30+, 40+, 45+, 50+",drive:null,conf:1,u:"https://www.chehockey.com/mens-hockey-tournaments",note:"Okanagan wine country. Long flight for an Ontario club."},
+ {n:"CHE Canadian Cup",h:"CHE Hockey",c:"Montreal",p:"QC",r:"Quebec",s:"2027-04-16",e:"2027-04-18",d:[19,30,40,45,50],dl:"19+, 30+, 40+, 45+, 50+",drive:5.5,conf:1,u:"https://carhahockey.ca/tournaments/",note:"Also runs 23–25 April. Drivable, and Montreal is an easy sell."},
+ {n:"CHE Niagara Cup",h:"CHE Hockey",c:"Niagara Falls & Pelham",p:"ON",r:"Ontario",s:"2027-04-23",e:"2027-04-25",d:[19,30,40,45,50],dl:"19+, 30+, 40+, 45+, 50+",drive:3.5,conf:1,u:"https://carhahockey.ca/tournaments/che-hockey-niagara-cup-adult-tournament-2/",note:"Third Niagara Cup weekend, games at Pelham Arena. Three-game guarantee, downtown Niagara hotel or entry-only."},
+ {n:"Niagara Falls Weekend Tournament",h:"Weekend Hockey",c:"Niagara Falls",p:"ON",r:"Ontario",s:"2027-04-23",e:"2027-04-25",d:[],dl:"Men's, Women's and Co-ed — divisions not published",drive:3.5,conf:0,u:"https://weekendhockey.com/upcoming-adult-hockey-tournaments/",note:"Dates confirmed, divisions not. Ask whether they're running age bands this year."},
+ {n:"CHE Quebec Cup",h:"CHE Hockey",c:"Quebec City",p:"QC",r:"Quebec",s:"2027-04-23",e:"2027-04-25",d:[19,30,40,45,50],dl:"19+, 30+, 40+, 45+, 50+",drive:8,conf:1,u:"https://carhahockey.ca/tournaments/",note:"Quebec City in late April. Long drive, memorable weekend."},
+ {n:"CHE Banff Cup",h:"CHE Hockey",c:"Banff",p:"AB",r:"Western Canada",s:"2027-04-23",e:"2027-04-25",d:[19,30,40,45],dl:"19+, 30+, 40+, 45+",drive:null,conf:1,u:"https://carhahockey.ca/tournaments/che-hockey-banff-cup-adult-tournament-2/",note:"Two- or three-night package with hotel, breakfasts, a team dinner and three games."},
+ {n:"CAN/AM Challenge Cup",h:"CAN/AM Hockey",c:"Lake Placid",p:"NY",r:"US Northeast",s:"2027-04-23",e:"2027-04-25",d:[50],dl:"50+ listed",drive:6.5,conf:1,u:"https://www.canamhockey.com/tournaments/tournaments/mens",note:"Listed as a 50+ event. Good for your older team; the younger half would need somewhere else."},
+ {n:"CAN/AM Challenge Cup",h:"CAN/AM Hockey",c:"Las Vegas",p:"NV",r:"US West",s:"2027-04-23",e:"2027-04-25",d:[21,30,40],dl:"21+, 30+, 40+ · levels A–D",drive:null,conf:1,u:"https://www.canamhockey.com/tournaments/tournaments/mens/las-vegas-april-23-25-2027",note:"Caps at 40+. Vegas sells the trip, not the hockey."},
+ {n:"CHE Nashville Cup",h:"CHE Hockey",c:"Nashville",p:"TN",r:"US South",s:"2027-04-23",e:"2027-04-25",d:[19,30,40,45,50],dl:"19+, 30+, 40+, 45+, 50+",drive:null,conf:1,u:"https://www.chehockey.com/page/show/7547403-april-25-27-niagara-cup-men-s-adult-hockey-tournament",note:"Games at Centennial Sportsplex. Hotel or entry-only options."},
+ {n:"Sherbrooke Adult Tournament",h:"Tournoi de hockey adulte de Sherbrooke",c:"Sherbrooke",p:"QC",r:"Quebec",s:"2027-04-23",e:"2027-04-25",d:[35],dl:"35 ans et plus, plus participation and house classes",drive:7,conf:0,tbc:"Late April, 2027 dates not posted",u:"https://thas.ca/reglements/",note:"32 teams, runs late April at Complexe sportif Thibault GM. $950 entry with a $400 charitable receipt. A Toronto team has played it before, so an Ontario entry isn't unusual."},
+ // ---------- MAY ----------
+ {n:"CHE Ottawa River Cup",h:"CHE Hockey",c:"Ottawa / Gatineau",p:"ON",r:"Ontario",s:"2027-04-30",e:"2027-05-02",d:[19,30,40,45,50],dl:"19+, 30+, 40+, 45+, 50+",drive:4,conf:1,u:"https://carhahockey.ca/tournaments/",note:"Games at Branchaud-Brière or Slush Puppie arena, four-game guarantee, sanctioned by Hockey Quebec. Package includes a lunch or dinner."},
+ {n:"RELM Adult Hockey Classic",h:"RELM Sports",c:"Kingston",p:"ON",r:"Ontario",s:"2027-04-30",e:"2027-05-02",d:[30,40],dl:"Men's 30+, Men's 40+, Men's B/C/D, Women's A–D",drive:3.5,conf:1,u:"https://relmsports.com/tournaments-listings/",note:"Tops out at 40+, so your 55-year-olds would be playing up. One team, and only if it's the younger group."},
+ {n:"Niagara Falls Weekend Tournament",h:"Weekend Hockey",c:"Niagara Falls",p:"ON",r:"Ontario",s:"2027-04-30",e:"2027-05-02",d:[],dl:"Men's, Women's and Co-ed — divisions not published",drive:3.5,conf:0,u:"https://weekendhockey.com/upcoming-adult-hockey-tournaments/",note:"Last of the Weekend Hockey Niagara dates in range."},
+ {n:"CAN/AM Challenge Cup",h:"CAN/AM Hockey",c:"Montreal",p:"QC",r:"Quebec",s:"2027-04-30",e:"2027-05-02",d:[21,30,40,50],dl:"21+, 30+, 40+, 50+ · levels A–C",drive:5.5,conf:1,u:"https://www.canamhockey.com/tournaments/tournaments/mens",note:"40+ and 50+ both run and it's a five-hour drive. One of the better two-team options at the end of the window."},
+ {n:"CAN/AM Challenge Cup",h:"CAN/AM Hockey",c:"Toronto",p:"ON",r:"Ontario",s:"2027-05-14",e:"2027-05-16",d:[21,30,40],dl:"21+, 30+, 40+ · levels A–C",drive:2,conf:1,late:1,u:"https://www.canamhockey.com/tournaments/tournaments/mens",note:"Past 'early May', included because it's close to home. Caps at 40+."}
+];
+
+const MONTHS=["March","April","May"];
+const REGIONS=["Ontario","Quebec","Western Canada","US Northeast","US Midwest","US South","US West"];
+const FITS=[["two","Two teams"],["one","One team"],["any","Any"]];
+const st={month:new Set(),region:new Set(),fit:"any",q:""};
+
+function fitOf(t){
+  if(!t.d.length) return "unknown";
+  const young=t.d.some(a=>a>=35&&a<=45), old=t.d.some(a=>a>=50);
+  if(young&&old) return "two";
+  if(t.d.some(a=>a>=35&&a<=60)) return "one";
+  return "weak";
+}
+function monthOf(t){return MONTHS[new Date(t.s+"T12:00").getMonth()-2];}
+function endMonthOf(t){return MONTHS[new Date(t.e+"T12:00").getMonth()-2];}
+function fmt(t){
+  const o={month:"short",day:"numeric"}, a=new Date(t.s+"T12:00"), b=new Date(t.e+"T12:00");
+  const A=a.toLocaleDateString("en-CA",o), B=b.toLocaleDateString("en-CA",o);
+  return a.getMonth()===b.getMonth()? A+"–"+b.getDate() : A+"–"+B;
+}
+function chips(host,items,get,set){
+  host.innerHTML="";
+  items.forEach(it=>{
+    const [val,lab]=Array.isArray(it)?it:[it,it];
+    const b=document.createElement("button");
+    b.className="chip"; b.textContent=lab; b.setAttribute("aria-pressed",get(val));
+    b.onclick=()=>{set(val);render();};
+    host.appendChild(b);
+  });
+}
+function render(){
+  chips(fMonth,MONTHS,v=>st.month.has(v),v=>{st.month.has(v)?st.month.delete(v):st.month.add(v)});
+  chips(fRegion,REGIONS,v=>st.region.has(v),v=>{st.region.has(v)?st.region.delete(v):st.region.add(v)});
+  chips(fFit,FITS,v=>st.fit===v,v=>{st.fit=v});
+
+  const q=st.q.toLowerCase().trim();
+  const out=T.filter(t=>{
+    if(st.month.size&&!(st.month.has(monthOf(t))||st.month.has(endMonthOf(t))))return false;
+    if(st.region.size&&!st.region.has(t.r))return false;
+    const f=fitOf(t);
+    if(st.fit==="two"&&f!=="two")return false;
+    if(st.fit==="one"&&!(f==="one"||f==="two"))return false;
+    if(q&&!(t.n+" "+t.h+" "+t.c+" "+t.p+" "+t.dl).toLowerCase().includes(q))return false;
+    return true;
+  }).sort((a,b)=>a.s<b.s?-1:a.s>b.s?1:0);
+
+  count.textContent=out.length+" of "+T.length+" tournaments shown";
+  if(!out.length){list.innerHTML='<p class="empty">Nothing matches those filters. Try clearing one.</p>';return;}
+
+  let html="",seen="";
+  out.forEach(t=>{
+    const m=monthOf(t);
+    if(m!==seen){html+='<h2 class="mo">'+m+" 2027</h2>";seen=m;}
+    const f=fitOf(t);
+    html+='<article class="card'+(f==="two"?" hl":"")+'">'
+      +'<div class="ct"><h3>'+t.n+"</h3><span class=\"date\">"+fmt(t)+"</span></div>"
+      +'<p class="where">'+t.c+", "+t.p+(t.h&&t.h!==t.n?" · "+t.h:"")
+        +(t.drive!=null?" · ~"+t.drive+"h from Huntsville":" · flight")+"</p>"
+      +(t.d.length?'<div class="divs">'+t.d.map(a=>'<span class="d'+((a>=35&&a<=60)?" y":"")+'">'+a+"+</span>").join("")+"</div>":"")
+      +'<p class="note">'+t.note+"</p>"
+      +'<div class="foot">'
+        +'<span class="tag '+(t.conf?"ok":"tbc")+'">'+(t.conf?"Dates confirmed":(t.tbc||"Details to confirm"))+"</span>"
+        +(f==="two"?'<span class="tag ok">Fits two teams</span>':"")
+        +(t.fee?"<span>"+t.fee+"</span>":"")
+        +'<span style="flex:1"></span><a href="'+t.u+'">Verify ↗</a>'
+      +"</div></article>";
+  });
+  list.innerHTML=html;
+}
+q.oninput=e=>{st.q=e.target.value;render();};
+reset.onclick=()=>{st.month.clear();st.region.clear();st.fit="any";st.q="";q.value="";render();};
+render();
+</script>
+</body>
+</html>
